@@ -24,4 +24,26 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+
+  /*
+   * Establishes a CSS containing block for position:fixed descendants.
+   * Applied to the dashboard content column so the existing chat page's
+   * fixed avatar / input bar / disclaimer anchor to the content area
+   * (right of the sidebar) instead of the viewport — no change to chat code.
+   */
+  .dashboard-shell {
+    transform: translateZ(0);
+  }
+
+  .nesy-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #3b5a80 transparent;
+  }
+  .nesy-scrollbar::-webkit-scrollbar {
+    width: 8px;
+  }
+  .nesy-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #3b5a80;
+    border-radius: 9999px;
+  }
 }
