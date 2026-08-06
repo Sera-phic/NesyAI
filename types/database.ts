@@ -214,3 +214,114 @@ export interface FusionResult {
     symbolic: number;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Analytics (mood check-ins)
+// ---------------------------------------------------------------------------
+
+export interface MoodCheckin {
+  id: string;
+  user_id: string;
+  mood: number; // 1-5
+  energy: number | null; // 1-5
+  note: string | null;
+  checkin_date: string; // YYYY-MM-DD (user's local day)
+  created_at: string;
+  updated_at: string;
+}
+
+/** One point on the mood trend chart. */
+export interface MoodTrendPoint {
+  date: string; // YYYY-MM-DD
+  mood: number | null; // null = no check-in that day (rendered as a gap)
+  energy: number | null;
+}
+
+/** One bar on the activity chart. */
+export interface ActivityPoint {
+  date: string; // YYYY-MM-DD
+  messages: number; // user messages sent to the AI that day
+}
+
+// ---------------------------------------------------------------------------
+// AI wellness analysis (per-day predictions from conversations)
+// ---------------------------------------------------------------------------
+
+export type RiskLevel = 'mild' | 'moderate' | 'elevated';
+
+export interface RiskSignal {
+  level: RiskLevel;
+  /** Short quote/paraphrase of what in the conversation triggered this. */
+  evidence: string;
+}
+
+/** Structured output of the LLM analyzer, stored in contributing_signals.llm_analysis */
+export interface LLMWellnessAnalysis {
+  /** One of WELLNESS.MENTAL_STATES */
+  mental_state_label: string;
+  /** Detected emotions, each 0-1 (e.g. { anxiety: 0.7, hope: 0.2 }) */
+  emotions: Record<string, number>;
+  /** 0-1 */
+  stress_level: number;
+  risk_signals: {
+    burnout: RiskSignal | null;
+    low_mood_persistence: RiskSignal | null;
+  };
+  /** Why the AI made this prediction (user-facing). */
+  explanation: string;
+  /** Neutral summary of what the day's conversation was about. */
+  day_summary: string;
+  message_count: number;
+  /** 0-1 — the model's own confidence in this assessment. */
+  confidence: number;
+}
+
+/** A user correction to an AI prediction (score_corrections row, client shape). */
+export interface WellnessCorrection {
+  id: string;
+  corrected_score: number; // 0-1
+  user_note: string | null;
+  created_at: string;
+}
+
+/** One analyzed day in the wellness series. */
+export interface WellnessSeriesPoint {
+  scoreId: string;
+  date: string; // YYYY-MM-DD (analysis_date)
+  score: number; // 0-1
+  summary: string | null;
+  analysis: LLMWellnessAnalysis | null;
+  correction: WellnessCorrection | null;
+}
+
+/** Payload returned by GET /api/analytics/wellness. */
+export interface WellnessSeries {
+  rangeDays: number;
+  points: WellnessSeriesPoint[]; // analyzed days only, ascending by date
+  /** Days with chat activity that have not been analyzed yet. */
+  pendingDays: number;
+  averageScore: number | null; // 0-1
+  bestDay: { date: string; score: number } | null;
+  daysAnalyzed: number;
+  chatSessions: number;
+}
+
+/** Payload returned by GET /api/analytics/summary. */
+export interface AnalyticsSummary {
+  rangeDays: number;
+  /** Average mood in range, null if no check-ins. */
+  averageMood: number | null;
+  /** averageMood minus previous period's average; null if either is missing. */
+  moodDelta: number | null;
+  /** Consecutive days checked in, ending today or yesterday. */
+  currentStreak: number;
+  totalCheckins: number;
+  /** Count of check-ins per mood level 1-5 (index 0 = mood 1). */
+  moodDistribution: [number, number, number, number, number];
+  /** Daily series across the range (includes gap days). */
+  moodTrend: MoodTrendPoint[];
+  /** Daily user-message counts across the range. */
+  activity: ActivityPoint[];
+  /** Chat sessions (conversations with activity) in range. */
+  chatSessions: number;
+}

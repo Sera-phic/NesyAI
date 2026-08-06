@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getUserByEmail } from '@/lib/services/user-service';
+import { ensureCanonicalUser, getUserByEmail } from '@/lib/services/user-service';
 import { verifyPassword } from '@/lib/auth/password';
 import { setSessionCookie } from '@/lib/auth/session';
 
@@ -39,9 +39,17 @@ export async function POST(request: NextRequest) {
   const ok = await verifyPassword(password, user.password_hash);
   if (!ok) return invalid();
 
-  const res = NextResponse.json({
-    user: { id: user.id, email: user.email, full_name: user.full_name },
+  const canonicalUser = await ensureCanonicalUser({
+    email: user.email,
+    password,
+    fullName: user.full_name,
   });
-  setSessionCookie(res, { id: user.id, email: user.email, name: user.full_name });
+
+  if (!canonicalUser) return invalid();
+
+  const res = NextResponse.json({
+    user: { id: canonicalUser.id, email: canonicalUser.email, full_name: canonicalUser.full_name },
+  });
+  setSessionCookie(res, { id: canonicalUser.id, email: canonicalUser.email, name: canonicalUser.full_name });
   return res;
 }

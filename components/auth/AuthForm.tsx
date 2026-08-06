@@ -10,7 +10,8 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Loader2, Scan } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
@@ -38,6 +39,37 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    if (!supabase) {
+      setError('Supabase is not configured yet. Add your public keys to the environment file first.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${appUrl}/api/auth/callback?next=/dashboard`,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        },
+      });
+
+      if (error) {
+        setError(error.message ?? 'Google sign-in failed');
+      }
+    } catch {
+      setError('Google sign-in failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -98,6 +130,22 @@ export default function AuthForm({ mode }: AuthFormProps) {
               ? 'Start your wellness journey today.'
               : 'Sign in to continue your journey.'}
           </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+          className="mb-2 flex items-center justify-center gap-2 rounded-xl border border-nesy-accent/40 bg-nesy-bg/50 px-4 py-3 text-sm font-semibold text-nesy-surface transition hover:bg-nesy-accent/20 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {loading ? <Loader2 size={16} className="animate-spin" /> : <Scan size={16} />}
+          Continue with Google
+        </button>
+
+        <div className="my-2 flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-nesy-muted">
+          <div className="h-px flex-1 bg-nesy-accent/25" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-nesy-accent/25" />
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

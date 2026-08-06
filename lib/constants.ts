@@ -127,4 +127,67 @@ export const API_ENDPOINTS = {
   THERAPIST_MATCH: '/api/therapists/match',
   SESSIONS: '/api/sessions',
   ADMIN_CRISIS_REVIEW: '/api/admin/crisis-review',
+  ANALYTICS_CHECKIN: '/api/analytics/checkin',
+  ANALYTICS_SUMMARY: '/api/analytics/summary',
+  ANALYTICS_WELLNESS: '/api/analytics/wellness',
+  ANALYTICS_GENERATE: '/api/analytics/generate',
+  ANALYTICS_FEEDBACK: '/api/analytics/feedback',
+  JOURNAL: '/api/journal',
+} as const;
+
+// Journal (private diary entries)
+export const JOURNAL = {
+  ENTRY_MAX_LENGTH: 10000,
+} as const;
+
+// AI wellness analysis (per-day predictions from conversations)
+export const WELLNESS = {
+  // Fixed vocabulary the analyzer must pick from (ordered best → hardest)
+  MENTAL_STATES: [
+    'thriving',
+    'balanced',
+    'coping',
+    'stressed',
+    'struggling',
+  ],
+  // Human-facing labels for risk signal keys — deliberately non-diagnostic
+  RISK_SIGNAL_LABELS: {
+    burnout: 'Burnout signals',
+    low_mood_persistence: 'Persistent low-mood signals',
+  },
+  RISK_LEVELS: ['mild', 'moderate', 'elevated'],
+  // Days analyzed per POST /api/analytics/generate call
+  GENERATE_BATCH_SIZE: 10,
+  // How far back we ever look for unanalyzed days
+  LOOKBACK_DAYS: 90,
+  // Max transcript characters sent to the analyzer per day
+  MAX_TRANSCRIPT_CHARS: 12000,
+  MODEL_VERSION: 'gemini-2.5-flash/wellness-v1',
+  RULE_VERSION: 'llm-only-v0',
+  FEEDBACK_NOTE_MAX_LENGTH: 500,
+  DISCLAIMER:
+    'AI-generated reflections of your conversations — wellness support, not medical diagnosis.',
+  PANEL_DISCLAIMER:
+    'An automated reflection of your conversations — not a clinical assessment.',
+} as const;
+
+// Analytics (mood check-ins dashboard)
+export const ANALYTICS = {
+  // 1-5 mood scale — index by (mood - 1)
+  MOOD_SCALE: [
+    { value: 1, label: 'Very low', emoji: '😞' },
+    { value: 2, label: 'Low', emoji: '🙁' },
+    { value: 3, label: 'Okay', emoji: '😐' },
+    { value: 4, label: 'Good', emoji: '🙂' },
+    { value: 5, label: 'Great', emoji: '😄' },
+  ],
+  RANGE_OPTIONS: [
+    { days: 7, label: '7d' },
+    { days: 30, label: '30d' },
+    { days: 90, label: '90d' },
+  ],
+  DEFAULT_RANGE_DAYS: 30,
+  NOTE_MAX_LENGTH: 500,
+  DISCLAIMER:
+    'Reflects your self-reported check-ins — wellness support, not medical diagnosis.',
 } as const;

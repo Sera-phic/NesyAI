@@ -4,8 +4,34 @@
  * SERVER-SIDE ONLY
  */
 
-import { supabaseServer } from '@/lib/supabase/server';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
+
+const supabaseServer = getSupabaseServerClient();
 import { Conversation, ConversationMessage } from '@/types/database';
+
+async function ensureUserExists(userId: string): Promise<void> {
+  const { data: existingUser } = await supabaseServer
+    .from('users')
+    .select('id')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (existingUser) {
+    return;
+  }
+
+  const { error } = await supabaseServer.from('users').insert({
+    id: userId,
+    email: `${userId}@local.invalid`,
+    password_hash: null,
+    full_name: null,
+    avatar_url: null,
+  });
+
+  if (error && error.code !== '23505') {
+    console.error('ensureUserExists failed:', error);
+  }
+}
 
 export interface CreateConversationParams {
   userId: string;
@@ -41,6 +67,8 @@ export async function createConversation(
   params: CreateConversationParams
 ): Promise<{ data: Conversation | null; error: Error | null }> {
   try {
+    await ensureUserExists(params.userId);
+
     const { data, error } = await supabaseServer
       .from('conversations')
       .insert({

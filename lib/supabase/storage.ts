@@ -3,7 +3,9 @@
  * Handles file uploads for voice recordings and avatars
  */
 
-import { supabase } from './client';
+import { getSupabaseClient } from './client';
+
+const supabase = getSupabaseClient();
 
 export const STORAGE_BUCKETS = {
   VOICE_RECORDINGS: 'voice-recordings',

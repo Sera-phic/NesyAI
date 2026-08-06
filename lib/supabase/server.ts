@@ -5,21 +5,27 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  throw new Error('Missing Supabase server environment variables');
-}
+// Server-side Supabase client with service role (admin operations).
+// It can be null if the server env vars are not available.
+export const supabaseServer = supabaseUrl && supabaseServiceKey
+  ? createClient(
+      supabaseUrl,
+      supabaseServiceKey,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      }
+    )
+  : null;
 
-// Server-side Supabase client with service role (admin operations)
-export const supabaseServer = createClient(
-  supabaseUrl,
-  supabaseServiceKey,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
+export function getSupabaseServerClient() {
+  if (!supabaseServer) {
+    throw new Error('Missing Supabase server environment variables');
   }
-);
+  return supabaseServer;
+}
